@@ -181,6 +181,21 @@
   }
 
   // The whole radar from a snapshot: the ranked pre-token board and the live-token set kept apart.
+  // Launch readiness, 0 to 100: a heuristic, not a forecast. Age 40%, 7d growth 25%, TVL depth 25%, chain breadth 10%.
+  function readiness(p, v) {
+    var a = v.age_days === null ? 0.3 : v.age_days < 180 ? 0.55 : v.age_days < 540 ? 1 : 0.8;
+    var g = clamp(((p.change_7d === null ? 0 : p.change_7d) + 20) / 50, 0, 1);
+    var t = clamp((Math.log10(Math.max(p.tvl_usd, 1e6)) - 6) / 3, 0, 1);
+    var b = Math.min(p.chains.length, 4) / 4;
+    return Math.round(100 * (0.4 * a + 0.25 * g + 0.25 * t + 0.1 * b));
+  }
+  function whyText(p, v, rank, rd) {
+    var s = '#' + rank + ' because ' + usd(p.tvl_usd) + ' of TVL times a ' + v.peer_multiple.toFixed(2) + 'x ' + (p.category || 'Other') + ' peer multiple (' + v.peer_count + ' live peers)';
+    s += p.change_7d === null ? ', with no 7d record' : ', ' + (p.change_7d >= 0 ? '+' : '') + p.change_7d.toFixed(1) + '% over 7 days';
+    s += v.age_days === null ? ', age unknown' : ', ' + v.stage.toLowerCase() + ' at ' + v.age_days + ' days without a token';
+    return s + '. Launch readiness ' + rd + ' of 100.';
+  }
+
   function build(snap) {
     var peers = peerTable(snap.protocols);
     var watch = {};
@@ -196,7 +211,9 @@
     rows.sort(function (a, b) { return b.v.implied_value_usd - a.v.implied_value_usd || (a.p.slug < b.p.slug ? -1 : 1); });
     var board = rows.map(function (r, i) {
       var plan = farmPlan(r.p, r.v);
+      var rd = readiness(r.p, r.v);
       return {
+        readiness: rd, why: whyText(r.p, r.v, i + 1, rd),
         rank: i + 1, slug: r.p.slug, name: r.p.name, category: r.p.category, chains: r.p.chains, tier: r.tier,
         tvl_usd: r.p.tvl_usd, change_7d: r.p.change_7d, listed_at: r.p.listed_at, token_status: 'no token recorded',
         age_days: r.v.age_days, stage: r.v.stage, breakout: r.v.breakout,

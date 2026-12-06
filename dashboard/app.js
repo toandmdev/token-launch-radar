@@ -71,7 +71,7 @@
   var SORTS = {
     rank: function (r) { return r.rank; }, name: function (r) { return r.name.toLowerCase(); }, tvl: function (r) { return -r.tvl_usd; },
     growth: function (r) { return r.change_7d === null ? 1e9 : -r.change_7d; }, age: function (r) { return r.age_days === null ? 1e9 : r.age_days; },
-    peer: function (r) { return -r.model.peer_multiple; }, drop: function (r) { return -r.drop_per_1k_usd; }, net: function (r) { return -r.plan.net; }
+    peer: function (r) { return -r.model.peer_multiple; }, drop: function (r) { return -r.drop_per_1k_usd; }, ready: function (r) { return -r.readiness; }, net: function (r) { return -r.plan.net; }
   };
   function sorted(list) {
     var f = SORTS[S.sort] || SORTS.rank;
@@ -154,11 +154,12 @@
         el('td', { class: 'r num', text: r.model.peer_multiple.toFixed(2) + 'x' }),
         el('td', { class: 'r' }, el('div', { class: 'vbar' }, el('div', { class: 'track' }, el('i', { style: 'width:' + w + 'px' })), el('span', { class: 'num', text: usd(r.implied_value_usd) }))),
         el('td', { class: 'r num', text: usd(r.drop_per_1k_usd) }),
+        el('td', { class: 'r num', title: r.why, text: String(r.readiness) }),
         el('td', { class: 'r num ' + (r.plan.net >= 0 ? 'pos' : 'neg'), text: (r.plan.net >= 0 ? '+' : '') + usd(r.plan.net) })));
     });
     return el('div', { class: 'panel table-wrap' }, el('table', null,
       el('thead', null, el('tr', null, th('rank', '#'), th('name', 'Protocol'), th('tvl', 'TVL', 1), th('growth', '7d', 1), th('age', 'No token for'),
-        th('peer', 'Peer x', 1), th('rank', 'Implied value', 1), th('drop', 'Drop / $1k', 1), th('net', 'Plan net', 1))), body));
+        th('peer', 'Peer x', 1), th('rank', 'Implied value', 1), th('drop', 'Drop / $1k', 1), th('ready', 'Ready', 1), th('net', 'Plan net', 1))), body));
   }
 
   // The radar plot: x is log TVL, y is seven-day growth, dot area is implied value, colour is tier.
@@ -221,6 +222,7 @@
           el('h2', null, r.name, r.breakout ? el('span', { class: 'badge brk', text: 'Breakout' }) : null),
           el('div', { class: 'muted', text: (r.category || 'Other') + ' on ' + r.chains.slice(0, 4).join(', ') + (r.chains.length > 4 ? ' and ' + (r.chains.length - 4) + ' more' : '') + ' · listed ' + (r.listed_at || 'date unknown') + ' · no token recorded for ' + age(r.age_days) + ' (' + r.stage + ')' })),
           el('button', { class: 'close', type: 'button', text: 'Close', onclick: function () { set({ p: null }); } })),
+        el('section', null, el('h3', { text: 'Why it ranks here' }), el('p', { class: 'note', text: r.why })),
         el('section', null, el('h3', { text: 'Implied launch value' }),
           el('div', { class: 'wf' }, parts.map(function (x, i) {
             var last = i === parts.length - 1;
