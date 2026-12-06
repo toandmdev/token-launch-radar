@@ -1,0 +1,6 @@
+out/
+shot-*.png
+node_modules/
+makefun-keypair.json
+*keypair*.json
+transcripts*.tar.gz
